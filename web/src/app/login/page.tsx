@@ -7,6 +7,7 @@ import { googleConfigured } from "@/lib/google-oauth";
 import { devLoginEnabled, getCurrentUser, safeNext } from "@/lib/session";
 import { SESSION_SECRET_FIX, sessionSecretProblem } from "@/lib/session-secret";
 import { APP_NAME } from "@/lib/site";
+import { TOKEN_KEY_FIX, tokenKeyProblem } from "@/lib/token-crypto";
 
 export const metadata = { title: "ログイン" };
 
@@ -14,16 +15,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
 
-  // 署名鍵がないとログインできない（セッションCookieを作れない）ので、操作する前に直し方を示す
+  // 署名鍵がないとログインできず（セッションCookieを作れない）、暗号化の鍵がないと Google のトークンを保存できないので、
+  // 操作する前に直し方を示す。暗号化の鍵は Google を使うときだけ必要
   const secretProblem = sessionSecretProblem(process.env.SESSION_SECRET);
-  if (secretProblem) {
+  const keyProblem = googleConfigured() ? tokenKeyProblem(process.env.TOKEN_ENCRYPTION_KEY) : null;
+  if (secretProblem || keyProblem) {
     return (
       <div className="mx-auto max-w-sm space-y-6 pt-8">
         <h1 className="text-center text-2xl font-bold">{APP_NAME}</h1>
         <div className="notice-warn space-y-2" role="alert">
           <p className="font-semibold">サーバーの設定が完了していないため、ログインできません。</p>
-          <p>{secretProblem}</p>
-          <p>{SESSION_SECRET_FIX}</p>
+          <p>{secretProblem ?? keyProblem}</p>
+          <p>{secretProblem ? SESSION_SECRET_FIX : TOKEN_KEY_FIX}</p>
         </div>
       </div>
     );

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENT_FIELDS, getBusy, itemsToBusy } from "@/lib/calendar";
 import { prisma } from "@/lib/db";
 import { startOfDayInZone } from "@/lib/time";
+import { encryptToken } from "@/lib/token-crypto";
 
 const iso = (s: string) => new Date(s).toISOString();
 
@@ -60,7 +61,7 @@ describe("getBusy（Google カレンダー）", () => {
         email: "calendar-test@example.com",
         name: "cal",
         calendarLinked: true,
-        accessToken: "token",
+        accessToken: encryptToken("token"),
         tokenExpiresAt: new Date(Date.now() + 3600_000),
       },
     });
@@ -102,7 +103,7 @@ describe("getBusy（Google カレンダー）", () => {
         email: "calendar-test-ng@example.com",
         name: "cal",
         calendarLinked: true,
-        accessToken: "token",
+        accessToken: encryptToken("token"),
         tokenExpiresAt: new Date(Date.now() + 3600_000),
       },
     });

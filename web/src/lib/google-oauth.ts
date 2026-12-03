@@ -2,6 +2,7 @@ import type { User } from "@prisma/client";
 import { OAuth2Client } from "google-auth-library";
 import { prisma } from "./db";
 import { sendMail } from "./mail";
+import { decryptToken, encryptToken, tokenKeyProblem } from "./token-crypto";
 
 export const LOGIN_SCOPES = ["openid", "email", "profile"];
 // 自分が所有するカレンダーの予定だけを対象にする権限。
@@ -44,18 +45,32 @@ async function markCalendarUnlinked(user: User) {
 }
 
 /**
- * 保存済みトークンからアクセストークンを取得（期限切れなら更新して保存）。
+ * 保存済みトークンからアクセストークンを取得（期限切れなら更新して保存）。トークンは暗号化して保存している（token-crypto.ts）。
  * 取得できないときは null を返し、例外は投げない（判定や確定の処理を止めないため）
  */
 export async function getAccessToken(userId: string): Promise<string | null> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user?.refreshToken && !user?.accessToken) return null;
+  // 鍵の設定の問題は直せば読めるようになるので、連携は外さない
+  const keyProblem = tokenKeyProblem(process.env.TOKEN_ENCRYPTION_KEY);
+  if (keyProblem) {
+    console.error("decrypt token failed", keyProblem);
+    return null;
+  }
   if (user.accessToken && user.tokenExpiresAt && user.tokenExpiresAt.getTime() > Date.now() + 60_000) {
-    return user.accessToken;
+    const accessToken = decryptToken(user.accessToken);
+    if (accessToken) return accessToken;
   }
   if (!user.refreshToken) return null;
+  const refreshToken = decryptToken(user.refreshToken);
+  if (!refreshToken) {
+    // 鍵が変わったなどで、もう読めない。連携し直してもらう
+    console.error("decrypt token failed", userId);
+    await markCalendarUnlinked(user);
+    return null;
+  }
   const client = oauthClient();
-  client.setCredentials({ refresh_token: user.refreshToken });
+  client.setCredentials({ refresh_token: refreshToken });
   let token: string | null | undefined;
   try {
     ({ token } = await client.getAccessToken());
@@ -70,7 +85,7 @@ export async function getAccessToken(userId: string): Promise<string | null> {
   const expiry = client.credentials.expiry_date;
   await prisma.user.update({
     where: { id: userId },
-    data: { accessToken: token ?? null, tokenExpiresAt: expiry ? new Date(expiry) : null },
+    data: { accessToken: token ? encryptToken(token) : null, tokenExpiresAt: expiry ? new Date(expiry) : null },
   });
   return token ?? null;
 }

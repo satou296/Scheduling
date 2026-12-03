@@ -5,6 +5,7 @@ import { isInvalidGrant } from "@/lib/google-oauth";
 import { GOOGLE_MONTHLY_LIMIT, GOOGLE_WARN_AT, cacheKey, reserveGoogleQuota } from "@/lib/routes";
 import { cancelEvent, confirmEvent, handleLateJoin, judgeEvent, reproposeSlots, runDueJobs } from "@/lib/scheduler";
 import { monthKey } from "@/lib/time";
+import { encryptToken } from "@/lib/token-crypto";
 
 const t = (s: string) => new Date(`${s}:00+09:00`);
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
@@ -215,7 +216,7 @@ async function googleUser() {
       email: `g${++seq}@example.com`,
       name: `google${seq}`,
       calendarLinked: true,
-      refreshToken: "refresh-token",
+      refreshToken: encryptToken("refresh-token"),
       onboarded: true,
       origins: { create: { label: "自宅", address: "渋谷駅", isDefault: true } },
     },
