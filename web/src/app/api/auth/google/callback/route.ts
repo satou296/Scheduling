@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { CALENDAR_SCOPES, oauthClient } from "@/lib/google-oauth";
 import { safeNext, setSession, unsign } from "@/lib/session";
+import { encryptToken } from "@/lib/token-crypto";
 
 export async function GET(req: NextRequest) {
   const appUrl = process.env.APP_URL!;
@@ -30,9 +31,9 @@ export async function GET(req: NextRequest) {
   const tokenData = calendarGranted
     ? {
         calendarLinked: true,
-        accessToken: tokens.access_token ?? null,
+        accessToken: tokens.access_token ? encryptToken(tokens.access_token) : null,
         tokenExpiresAt: tokens.expiry_date ? new Date(tokens.expiry_date) : null,
-        ...(tokens.refresh_token ? { refreshToken: tokens.refresh_token } : {}),
+        ...(tokens.refresh_token ? { refreshToken: encryptToken(tokens.refresh_token) } : {}),
       }
     : {};
 

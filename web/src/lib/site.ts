@@ -1,7 +1,7 @@
 export const APP_NAME = "調整しよう";
 
 // プライバシーポリシーの制定日・改定日。Google のデータの扱いを変えたら、ページと一緒に更新する
-export const PRIVACY_UPDATED_AT = "2026年10月21日";
+export const PRIVACY_UPDATED_AT = "2026年12月3日";
 
 export const API_SERVICES_USER_DATA_POLICY_URL = "https://developers.google.com/terms/api-services-user-data-policy";
 export const GOOGLE_CONNECTIONS_URL = "https://myaccount.google.com/connections";

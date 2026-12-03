@@ -67,7 +67,7 @@ npm run test:e2e   # UI・画面遷移を変更したとき（Safari/Chrome/Fire
 ```bash
 cd web
 npm install              # postinstall で prisma generate
-npm run env:init         # .env を作成し、SESSION_SECRET にランダムな値を設定（設定済みなら変更しない）
+npm run env:init         # .env を作成し、SESSION_SECRET と TOKEN_ENCRYPTION_KEY にランダムな値を設定（設定済みなら変更しない）
 npm run db:push
 npm run dev              # http://localhost:3000
 ```
@@ -118,6 +118,7 @@ npm run dev              # http://localhost:3000
 - **プライバシー**：Google カレンダーからは予定の日時・種類・自分の出欠だけを取得し、内容（タイトル・説明・場所・参加者）は取得しない
   （`events.list` の `fields` を `EVENT_FIELDS` に限定）。他メンバーには参加可否だけを見せ、
   予定の内容・移動時間・出発地点は見せない。
+- Google のトークンは `encryptToken` / `decryptToken`（`web/src/lib/token-crypto.ts`）で暗号化して保存する。平文で DB やログに書かない。
 - Google Routes API は Essentials 区分のみ（`TRAFFIC_UNAWARE`、FieldMask は所要時間だけ）。
   月 9,500 件で停止、7,600 件（80%）で開発者に通知。経路結果はキャッシュして使い回す。
 - 状態遷移：`COLLECTING → JUDGING → (CONFIRMED | AWAITING_CHOICE | AWAITING_FALLBACK)`。

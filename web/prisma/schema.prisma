@@ -13,7 +13,7 @@ model User {
   email          String    @unique
   name           String
   image          String?
-  // Google OAuth トークン（カレンダー連携時のみ使用）
+  // Google OAuth トークン（カレンダー連携時のみ使用）。暗号化した値を保存する（src/lib/token-crypto.ts）
   accessToken    String?
   refreshToken   String?
   tokenExpiresAt DateTime?
