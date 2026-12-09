@@ -21,7 +21,8 @@
 ## 1. 準備（パソコン）
 
 ### ディスクの暗号化
-友人の Google カレンダーの許可（リフレッシュトークン）が DB に保存されます（暗号化はまだ実装していません）。
+友人の Google カレンダーの許可（トークン）は、暗号化して DB に保存されます。ただし、復号の鍵（`.env` の `TOKEN_ENCRYPTION_KEY`）も同じパソコンにあるので、
+パソコンの盗難や紛失に備えて、ディスク全体の暗号化も必要です。
 「システム設定」→「プライバシーとセキュリティ」→ **FileVault がオンになっている** ことを確認してください。
 
 ### 開発用とは別のフォルダを使う
@@ -35,6 +36,9 @@ npm run env:init
 ```
 
 このフォルダではコミットしません（`main` を取り込むだけ）。
+
+`npm run env:init` は `.env` に `SESSION_SECRET` と `TOKEN_ENCRYPTION_KEY` を作ります。**`TOKEN_ENCRYPTION_KEY` は試用が終わるまで変えないでください。**
+変えると保存済みのトークンを読めなくなり、全員がカレンダーを連携し直すことになります。
 
 ## 2. 外部から HTTPS でアクセスできるようにする（Tailscale Funnel）
 
@@ -147,6 +151,7 @@ cd ~/scheduling-trial
 git pull --ff-only
 cd web
 npm ci
+npm run env:init   # 新しく必要になった鍵があれば追加する（設定済みの値は変えない）
 npm run db:push
 npm run build
 # サーバーを止めて（Ctrl+C）、もう一度 5. の npm start を実行
@@ -164,6 +169,7 @@ npm run build
 | --- | --- |
 | Google のログインで `redirect_uri_mismatch` | Google Cloud のリダイレクト URI と `APP_URL` が一致していない（`https://`・末尾の `/` の有無を確認） |
 | ボタンを押すとエラーになる（ログに `Invalid Server Actions request`） | Next.js は、フォームの送信元（`Origin`）とアクセス先（`Host` / `X-Forwarded-Host`）が違うと拒否する。Funnel 経由で一致しない場合は `next.config.ts` に `serverActions.allowedOrigins` を追加する必要があるので、開発側に連絡する |
+| ログイン画面に「サーバーの設定が完了していない」と出る | `.env` の `SESSION_SECRET` または `TOKEN_ENCRYPTION_KEY` に問題がある。画面の案内に従って直し、サーバーを起動し直す |
 | ログインしたのにログイン画面に戻る | `localhost` からアクセスしている。公開の URL からアクセスする |
 | メールが届かない | サーバーのログに `sendMail failed` が出ていないか確認。アプリ パスワード・`MAIL_FROM` のアドレスを確認 |
 | しばらくするとつながらない | パソコンがスリープした、または `npm start` が止まった。`caffeinate` 付きで起動し直す |

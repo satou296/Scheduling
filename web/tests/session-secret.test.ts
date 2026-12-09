@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureSessionSecret, generateSessionSecret, sessionSecretProblem } from "@/lib/session-secret";
+import { ensureSessionSecret, ensureTokenKey, generateSessionSecret, sessionSecretProblem } from "@/lib/session-secret";
 
 describe("sessionSecretProblem", () => {
   it("未設定・空・初期値は問題あり", () => {
@@ -40,5 +40,17 @@ describe("ensureSessionSecret", () => {
     const a = generateSessionSecret();
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(generateSessionSecret()).not.toBe(a);
+  });
+});
+
+describe("ensureTokenKey", () => {
+  it("空・行がないときは値を入れ、ほかの行は変えない", () => {
+    expect(ensureTokenKey('SESSION_SECRET="s"\nTOKEN_ENCRYPTION_KEY=""\n', "abc").text).toBe('SESSION_SECRET="s"\nTOKEN_ENCRYPTION_KEY="abc"\n');
+    expect(ensureTokenKey('SESSION_SECRET="s"\n', "abc").text).toBe('SESSION_SECRET="s"\nTOKEN_ENCRYPTION_KEY="abc"\n');
+  });
+
+  it("何か入っていれば、形式が正しくなくても変更しない（保存済みのトークンを読めなくしないため）", () => {
+    const env = 'TOKEN_ENCRYPTION_KEY="too-short"\n';
+    expect(ensureTokenKey(env, "abc")).toEqual({ text: env, changed: false });
   });
 });
